@@ -2,35 +2,29 @@
   "name": "api-visualizer",
   "version": "1.1.0",
   "description": "A tunnel-based API inspector for visualizing requests and responses in real time.",
+  "homepage": "https://api-visualizer-nine.vercel.app",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
     "api-visualizer": "dist/index.js"
   },
   "scripts": {
+    "dev": "ts-node src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "dev": "ts-node src/index.ts",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
     "api",
     "visualizer",
     "inspector",
-    "tunnel",
     "middleware",
-    "http",
-    "https",
     "request",
     "response",
     "real-time",
-    "live",
     "monitoring",
     "debugging",
     "logging",
-    "development",
-    "testing",
-    "localhost",
     "devtool",
     "websocket",
     "express"
@@ -39,24 +33,23 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/krishna-singha/api-visualiser-middleware.git"
+    "url": "https://github.com/krishna-singha/api-visualizer.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=14"
   },
   "dependencies": {
     "busboy": "^1.6.0",
     "express": "^5.1.0",
-    "uuid": "^9.0.0",
-    "ws": "^8.15.0"
+    "socket.io-client": "^4.8.1"
   },
   "devDependencies": {
     "@types/busboy": "^1.5.4",
     "@types/express": "^5.0.3",
-    "@types/multer": "^1.4.13",
-    "@types/uuid": "^10.0.0",
-    "@types/ws": "^8.18.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.3"
-  },
-  "engines": {
-    "node": ">=14"
   }
 }

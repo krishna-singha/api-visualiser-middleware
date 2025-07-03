@@ -1,6 +1,6 @@
 {
   "name": "api-visualizer",
-  "version": "2.0.3",
+  "version": "2.0.2",
   "description": "A tunnel-based API inspector for visualizing requests and responses in real time.",
   "homepage": "https://api-visualizer-nine.vercel.app",
   "main": "dist/index.js",

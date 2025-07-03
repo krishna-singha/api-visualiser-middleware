@@ -8,7 +8,7 @@ let socket: Socket | null = null;
 let connected = false;
 let apiKey = "";
 
-const TUNNEL_URL = "https://api-visualizer-server.vercel.app";
+const TUNNEL_URL = "https://api-visualizer-cdyu.onrender.com";
 
 export function connectToTunnel(key: string) {
   apiKey = key;

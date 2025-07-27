@@ -47,25 +47,25 @@ npm install api-visualizer
 ```ts
 import express from "express";
 
-// Import Api components
+//-------- IMPORT API COMPONENTS --------
 import { connectToTunnel, tunnelMiddleware } from "api-visualizer";
 
-// Connect to the tunnel with your API key
+// ------- CONNECT TO THE TUNNEL WITH YOUR API KEY ---------
 try {
-  connectToTunnel("YOUR_API_KEY"); // 🔑 Replace with your key
+  connectToTunnel("YOUR_API_KEY"); // 🔑 REPLACE WITH YOU API KEY -------
 } catch (err) {
   console.error("[Tunnel] Failed to connect:", err);
 }
 
 const app = express();
+
+// -------- ATTACH THE MIDDLEWARE -------
+app.use(tunnelMiddleware);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Attach the middleware
-app.use(tunnelMiddleware);
-
-// Example route
-app.post("/api/test", (req, res) => {
+app.post("/api", (req, res) => {
   res.json({ message: "Received", body: req.body });
 });
 

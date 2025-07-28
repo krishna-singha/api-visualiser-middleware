@@ -71,10 +71,11 @@ function encryptJSON(data: any, secret: string): string {
   return `${iv.toString("base64")}:${authTag.toString("base64")}:${encrypted.toString("base64")}`;
 }
 
-// --- Custom Body Parser ---
-function customBodyParser(req: Request, res: Response, next: NextFunction) {
+// --- Middleware ---
+export const tunnelMiddleware = function (req: Request, res: Response, outerNext: NextFunction) {
   const contentType = req.headers["content-type"] || "";
 
+  // Optional multipart handler (if needed)
   if (contentType.startsWith("multipart/form-data")) {
     const busboy = new (Busboy as any)({ headers: req.headers });
     const fields: Record<string, string> = {};
@@ -91,85 +92,67 @@ function customBodyParser(req: Request, res: Response, next: NextFunction) {
 
     busboy.on("finish", () => {
       (req as any).body = { fields, files };
-      next();
+      attachLogger(req, res, outerNext);
     });
 
     req.pipe(busboy);
   } else {
-    let data = '';
-    req.setEncoding('utf8');
-
-    req.on('data', chunk => {
-      data += chunk;
-    });
-
-    req.on('end', () => {
-      try {
-        (req as any).body = JSON.parse(data);
-      } catch {
-        (req as any).body = data;
-      }
-      next();
-    });
-
-    req.on('error', next);
+    attachLogger(req, res, outerNext); // let express.json() or urlencoded() handle parsing
   }
-}
-
-// --- Middleware ---
-export const tunnelMiddleware = function (req: Request, res: Response, outerNext: NextFunction) {
-  customBodyParser(req, res, () => {
-    const start = Date.now();
-    const chunks: Buffer[] = [];
-
-    const originalWrite = res.write.bind(res);
-    const originalEnd = res.end.bind(res);
-
-    res.write = function (chunk: any, ...args: any[]) {
-      if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      return originalWrite(chunk, ...args);
-    };
-
-    res.end = function (chunk?: any, ...args: any[]) {
-      if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      return originalEnd(chunk, ...args);
-    };
-
-    res.on("finish", () => {
-      const duration = Date.now() - start;
-
-      let ip = req.ip || req.socket.remoteAddress || "";
-      if (ip === "::1" || ip === "::ffff:127.0.0.1") ip = "127.0.0.1";
-      else if (ip.startsWith("::ffff:")) ip = ip.replace("::ffff:", "");
-
-      const log: LogPayload = {
-        ip,
-        method: req.method,
-        status: res.statusCode,
-        url: req.originalUrl,
-        clientPort: req.socket.remotePort,
-        duration,
-        timestamp: Date.now(),
-        req: {
-          headers: req.headers,
-          body: (req as any).body || null,
-        },
-        res: {
-          headers: res.getHeaders(),
-          body: Buffer.concat(chunks).toString(),
-        },
-      };
-
-      if (socket?.connected) {
-        try {
-          const encrypted = encryptJSON(log, apiKey);
-          socket.emit("log", { data: encrypted });
-        } catch (err) {
-          console.error("Failed to emit encrypted log:", err);
-        }
-      }
-    });
-
-    outerNext();
-  });
 };
+
+// --- Internal Logging Attach ---
+function attachLogger(req: Request, res: Response, next: NextFunction) {
+  const start = Date.now();
+  const chunks: Buffer[] = [];
+
+  const originalWrite = res.write.bind(res);
+  const originalEnd = res.end.bind(res);
+
+  res.write = function (chunk: any, ...args: any[]) {
+    if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    return originalWrite(chunk, ...args);
+  };
+
+  res.end = function (chunk?: any, ...args: any[]) {
+    if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    return originalEnd(chunk, ...args);
+  };
+
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+
+    let ip = req.ip || req.socket.remoteAddress || "";
+    if (ip === "::1" || ip === "::ffff:127.0.0.1") ip = "127.0.0.1";
+    else if (ip.startsWith("::ffff:")) ip = ip.replace("::ffff:", "");
+
+    const log: LogPayload = {
+      ip,
+      method: req.method,
+      status: res.statusCode,
+      url: req.originalUrl,
+      clientPort: req.socket.remotePort,
+      duration,
+      timestamp: Date.now(),
+      req: {
+        headers: req.headers,
+        body: (req as any).body || null,
+      },
+      res: {
+        headers: res.getHeaders(),
+        body: Buffer.concat(chunks).toString(),
+      },
+    };
+
+    if (socket?.connected) {
+      try {
+        const encrypted = encryptJSON(log, apiKey);
+        socket.emit("log", { data: encrypted });
+      } catch (err) {
+        console.error("Failed to emit encrypted log:", err);
+      }
+    }
+  });
+
+  next();
+}

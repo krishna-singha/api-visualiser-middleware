@@ -3,6 +3,7 @@
 [![NPM Version](https://img.shields.io/npm/v/api-visualizer?color=blue&label=npm&style=flat)](https://www.npmjs.com/package/api-visualizer)
 [![License](https://img.shields.io/npm/l/api-visualizer?color=green&style=flat)](LICENSE)
 [![Node Version](https://img.shields.io/node/v/api-visualizer?style=flat)](https://nodejs.org)
+[![JavaScript](https://img.shields.io/badge/JavaScript-supported-blue?style=flat)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-supported-blue?style=flat)](https://www.typescriptlang.org/)
 [![Dashboard](https://img.shields.io/badge/Dashboard-Open%20Live-green?style=flat)](https://api-visualizer-nine.vercel.app)
 [![Made With ❤️](https://img.shields.io/badge/Made%20with-%E2%9D%A4-red?style=flat)](https://github.com/krishna-singha)
@@ -51,11 +52,13 @@ import express from "express";
 import { connectToTunnel, tunnelMiddleware } from "api-visualizer";
 
 // ------- CONNECT TO THE TUNNEL WITH YOUR API KEY ---------
-try {
-  connectToTunnel("YOUR_API_KEY"); // 🔑 REPLACE WITH YOU API KEY -------
-} catch (err) {
-  console.error("[Tunnel] Failed to connect:", err);
-}
+(async () => {
+  try {
+    connectToTunnel("YOUR_API_KEY"); // 🔑 REPLACE WITH YOU API KEY -------
+  } catch (err) {
+    console.error("[Tunnel] Failed to connect:", err);
+  }
+})();
 
 const app = express();
 

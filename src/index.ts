@@ -1,7 +1,6 @@
 import { io, Socket } from "socket.io-client";
 import { Request, Response, NextFunction } from "express";
 import crypto from "crypto";
-import getRawBody from "raw-body";
 import * as Busboy from "busboy";
 
 // --- Types ---
@@ -16,7 +15,6 @@ interface LogPayload {
   req: {
     headers: Record<string, any>;
     body: any;
-    raw?: string;
   };
   res: {
     headers: Record<string, any>;
@@ -98,17 +96,23 @@ function customBodyParser(req: Request, res: Response, next: NextFunction) {
 
     req.pipe(busboy);
   } else {
-    getRawBody(req)
-      .then((buf) => {
-        const text = buf.toString("utf8");
-        try {
-          (req as any).body = JSON.parse(text);
-        } catch {
-          (req as any).body = text;
-        }
-        next();
-      })
-      .catch(next);
+    let data = '';
+    req.setEncoding('utf8');
+
+    req.on('data', chunk => {
+      data += chunk;
+    });
+
+    req.on('end', () => {
+      try {
+        (req as any).body = JSON.parse(data);
+      } catch {
+        (req as any).body = data;
+      }
+      next();
+    });
+
+    req.on('error', next);
   }
 }
 
@@ -138,7 +142,7 @@ export const tunnelMiddleware = function (req: Request, res: Response, outerNext
       if (ip === "::1" || ip === "::ffff:127.0.0.1") ip = "127.0.0.1";
       else if (ip.startsWith("::ffff:")) ip = ip.replace("::ffff:", "");
 
-      const log = {
+      const log: LogPayload = {
         ip,
         method: req.method,
         status: res.statusCode,
@@ -149,7 +153,6 @@ export const tunnelMiddleware = function (req: Request, res: Response, outerNext
         req: {
           headers: req.headers,
           body: (req as any).body || null,
-          raw: Buffer.from(JSON.stringify((req as any).body || null)).toString("base64"),
         },
         res: {
           headers: res.getHeaders(),

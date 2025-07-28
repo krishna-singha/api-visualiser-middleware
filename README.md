@@ -117,7 +117,6 @@ Sample structure of the captured API request and response data:
     "hasAuthHeader": true,
     "authType": "basic",
     "parsed": { "username": "kri", "password": "shna" },
-    "raw": "Basic a3JpOnNobmE="
   },
   "meta": {
     "ip": "127.0.0.1",

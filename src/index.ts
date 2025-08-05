@@ -1,7 +1,6 @@
 import { io, Socket } from "socket.io-client";
 import { Request, Response, NextFunction } from "express";
 import crypto from "crypto";
-import * as Busboy from "busboy";
 
 // --- Types ---
 interface LogPayload {
@@ -72,34 +71,27 @@ function encryptJSON(data: any, secret: string): string {
 }
 
 // --- Middleware ---
-export const tunnelMiddleware = function (req: Request, res: Response, outerNext: NextFunction) {
-  const contentType = req.headers["content-type"] || "";
-
-  // Optional multipart handler (if needed)
-  if (contentType.startsWith("multipart/form-data")) {
-    const busboy = new (Busboy as any)({ headers: req.headers });
-    const fields: Record<string, string> = {};
-    const files: { name: string; type: "file" }[] = [];
-
-    busboy.on("field", (name: string, value: string) => {
-      fields[name] = value;
-    });
-
-    busboy.on("file", (name: string, file: any, info: any) => {
-      files.push({ name: info.filename, type: "file" });
-      file.resume();
-    });
-
-    busboy.on("finish", () => {
-      (req as any).body = { fields, files };
-      attachLogger(req, res, outerNext);
-    });
-
-    req.pipe(busboy);
-  } else {
-    attachLogger(req, res, outerNext); // let express.json() or urlencoded() handle parsing
-  }
+export const tunnelMiddleware = function (req: Request, res: Response, next: NextFunction) {
+  attachLogger(req, res, next);
 };
+
+// Multipart: read what downstream parser (e.g. multer) put on req
+function getReqBody(req: Request) {
+  const r = req as any;
+  const contentType = req.headers["content-type"] || "";
+  if (!contentType.startsWith("multipart/form-data")) return r.body || null;
+
+  const uploaded: any[] = r.file
+    ? [r.file]
+    : Array.isArray(r.files)
+    ? r.files
+    : Object.values(r.files || {}).flat();
+
+  return {
+    fields: r.body || {},
+    files: uploaded.map((f) => ({ name: f.originalname, type: "file" })),
+  };
+}
 
 // --- Internal Logging Attach ---
 function attachLogger(req: Request, res: Response, next: NextFunction) {
@@ -136,7 +128,7 @@ function attachLogger(req: Request, res: Response, next: NextFunction) {
       timestamp: Date.now(),
       req: {
         headers: req.headers,
-        body: (req as any).body || null,
+        body: getReqBody(req),
       },
       res: {
         headers: res.getHeaders(),

@@ -36,10 +36,8 @@ export function connectToTunnel(key: string, options: TunnelOptions = {}) {
   apiKey = key;
 
   socket = io(options.url || TUNNEL_URL, {
-    query: {
-      apiKey,
-      type: "agent",
-    },
+    auth: { apiKey },
+    query: { type: "agent" },
     transports: ["websocket"],
     reconnection: true,
     reconnectionDelay: 5000,

@@ -28,10 +28,14 @@ let apiKey = "";
 
 const TUNNEL_URL = "https://api-visualizer-cdyu.onrender.com";
 
-export function connectToTunnel(key: string) {
+interface TunnelOptions {
+  url?: string; // override for self-hosted / local server
+}
+
+export function connectToTunnel(key: string, options: TunnelOptions = {}) {
   apiKey = key;
 
-  socket = io(TUNNEL_URL, {
+  socket = io(options.url || TUNNEL_URL, {
     query: {
       apiKey,
       type: "agent",

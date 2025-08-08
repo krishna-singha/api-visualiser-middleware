@@ -44,7 +44,11 @@ const config = {
   maxBodySize: 100 * 1024,
 };
 
-export function connectToTunnel(key: string, options: TunnelOptions = {}) {
+export function connectToTunnel(key: string | undefined, options: TunnelOptions = {}) {
+  if (!key) {
+    console.error("API visualizer: no API key provided, logging disabled");
+    return;
+  }
   apiKey = key;
   if (options.redactHeaders) config.redactHeaders = options.redactHeaders.map((h) => h.toLowerCase());
   if (options.redactKeys) config.redactKeys = options.redactKeys.map(normalizeKey);

@@ -18,6 +18,7 @@
 
 - [Installation](#installation)
 - [Usage (Express Example)](#usage-express-example)
+- [Options](#options)
 - [Real-Time Dashboard](#real-time-dashboard)
 - [Captured Data Format](#captured-data-format)
 - [Use Cases](#use-cases)
@@ -52,17 +53,12 @@ import express from "express";
 import { connectToTunnel, tunnelMiddleware } from "api-visualizer";
 
 // ------- CONNECT TO THE TUNNEL WITH YOUR API KEY ---------
-(async () => {
-  try {
-    connectToTunnel("YOUR_API_KEY"); // 🔑 REPLACE WITH YOU API KEY -------
-  } catch (err) {
-    console.error("[Tunnel] Failed to connect:", err);
-  }
-})();
+// 🔑 Keep the key out of code, e.g. in a .env file
+connectToTunnel(process.env.API_VISUALIZER_KEY);
 
 const app = express();
 
-// -------- ATTACH THE MIDDLEWARE -------
+// -------- ATTACH THE MIDDLEWARE (before body parsers) -------
 app.use(tunnelMiddleware);
 
 app.use(express.json());
@@ -76,6 +72,30 @@ app.listen(3000, () => {
   console.log("Server running at http://localhost:3000");
 });
 ```
+
+> **Multipart uploads:** the middleware doesn't parse `multipart/form-data` itself. Use a parser like [multer](https://www.npmjs.com/package/multer) on your routes and the logged body will show its fields and file names.
+
+---
+
+## Options
+
+`connectToTunnel(key, options?)` accepts:
+
+| Option | Default | Description |
+|---|---|---|
+| `url` | hosted server | Tunnel server URL, e.g. `http://localhost:8000` for a self-hosted server |
+| `redactHeaders` | `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token` | Header values replaced with `[REDACTED]`. Replaces the defaults; `[]` disables |
+| `redactKeys` | `password`, `passwd`, `secret`, `token`, `apikey`, `authorization`, `cardnumber`, `cvv` | Body keys containing these words (case, `-` and `_` ignored) are replaced with `[REDACTED]`. Replaces the defaults; `[]` disables |
+| `maxBodySize` | `102400` (100 KB) | Max bytes captured per request/response body |
+
+```ts
+connectToTunnel(process.env.API_VISUALIZER_KEY, {
+  redactKeys: ["password", "token", "ssn"],
+  maxBodySize: 50 * 1024,
+});
+```
+
+Bodies over `maxBodySize` are truncated (JSON is replaced with a size note, since cut JSON can't be redacted). Compressed and binary responses are logged as `[binary N bytes]`.
 
 ---
 
@@ -102,7 +122,7 @@ Sample structure of the captured API request and response data:
   "status": 200,
   "request": {
     "headers": {
-      "authorization": "Basic a3JpOnNobmE=",
+      "authorization": "Basic [REDACTED]",
       "content-type": "application/javascript"
     },
     "body": "const a = 4, b = 3;\nconst c = a + b;\nconsole.log(c); ",
@@ -119,7 +139,7 @@ Sample structure of the captured API request and response data:
   "authorization": {
     "hasAuthHeader": true,
     "authType": "basic",
-    "parsed": { "username": "kri", "password": "shna" },
+    "parsed": null
   },
   "meta": {
     "ip": "127.0.0.1",

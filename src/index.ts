@@ -72,10 +72,22 @@ export function connectToTunnel(key: string | undefined, options: TunnelOptions 
     console.warn("Disconnected from API visualizer");
   });
 
+  // Key regenerated while connected; server disconnects right after
+  socket.on("auth_error", ({ code }: { code: string }) => {
+    console.error(`API visualizer: ${AUTH_MESSAGES[code] || code}`);
+  });
+
   socket.on("connect_error", (err) => {
-    console.error("WebSocket connection error:", err.message);
+    const code = (err as Error & { data?: { code?: string } }).data?.code;
+    console.error(`API visualizer: ${(code && AUTH_MESSAGES[code]) || `connection error: ${err.message}`}`);
   });
 }
+
+const AUTH_MESSAGES: Record<string, string> = {
+  INVALID_KEY_FORMAT: "invalid API key format. Copy the full key (avz-...) from the dashboard.",
+  KEY_NOT_FOUND: "API key not found. It's wrong or was regenerated; copy your current key from the dashboard.",
+  KEY_REVOKED: "API key was regenerated. Update your key to the new one from the dashboard.",
+};
 
 // --- Encryption ---
 function encryptJSON(data: any, secret: string): string {
